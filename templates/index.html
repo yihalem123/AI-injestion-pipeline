@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Time Series Forecasting Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --bg-light: #f8fafc;
+            --bg-white: #ffffff;
+            --border-color: #e2e8f0;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        /* Dark theme variables */
+        [data-theme="dark"] {
+            --primary-color: #818cf8;
+            --primary-hover: #6366f1;
+            --secondary-color: #94a3b8;
+            --success-color: #34d399;
+            --warning-color: #fbbf24;
+            --error-color: #f87171;
+            --bg-light: #1e293b;
+            --bg-white: #0f172a;
+            --border-color: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.4);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.5);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .dashboard-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        /* Left Pane - Conversational Agent */
+        .conversation-pane {
+            width: 45%;
+            background: var(--bg-white);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .conversation-header {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            position: relative;
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        .theme-toggle i {
+            font-size: 1.1rem;
+        }
+
+        .conversation-header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .conversation-header p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            background: var(--bg-white);
+            transition: all 0.3s ease;
+        }
+
+        .message {
+            margin-bottom: 1.5rem;
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        .message.user-message {
+            text-align: right;
+        }
+
+        .message.ai-message {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 85%;
+            padding: 1rem 1.25rem;
+            border-radius: 1rem;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .user-message .message-content {
+            background: var(--primary-color);
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .ai-message .message-content {
+            background: var(--bg-light);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+
+        .message-time {
+            margin-left: auto;
+        }
+
+        .message-text {
+            line-height: 1.5;
+        }
+
+        .ai-suggestions {
+            margin-top: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .suggestion-chip {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-secondary);
+        }
+
+        .suggestion-chip:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .chat-input-container {
+            padding: 1.5rem;
+            background: var(--bg-white);
+            border-top: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: 1px solid var(--border-color);
+            border-radius: 1rem;
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            resize: none;
+            min-height: 2.5rem;
+            max-height: 8rem;
+            transition: all 0.2s ease;
+            background: var(--bg-white);
+            color: var(--text-primary);
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgb(99 102 241 / 0.1);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-button {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .send-button:hover {
+            background: var(--primary-hover);
+            transform: scale(1.05);
+        }
+
+        .send-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Right Pane - Live Dataset & Pipeline */
+        .data-pane {
+            width: 55%;
+            background: var(--bg-white);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .data-header {
+            background: var(--bg-white);
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .data-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .data-header p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .data-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        /* Dataset Preview Card */
+        .dataset-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .dataset-card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .dataset-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 1rem;
+            background: var(--bg-light);
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .dataset-table {
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+
+        .dataset-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .dataset-table th,
+        .dataset-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .dataset-table th {
+            background: var(--bg-light);
+            font-weight: 600;
+            color: var(--text-primary);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .dataset-table td {
+            color: var(--text-secondary);
+        }
+
+        .dataset-table tbody tr:hover {
+            background: var(--bg-light);
+        }
+
+        /* Pipeline Timeline */
+        .pipeline-card {
+            background: var(--bg-white);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .pipeline-card h3 {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .pipeline-timeline {
+            position: relative;
+        }
+
+        .pipeline-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+
+        .pipeline-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 1.25rem;
+            top: 2.5rem;
+            bottom: -1.5rem;
+            width: 2px;
+            background: var(--border-color);
+            transition: background-color 0.3s ease;
+        }
+
+        .step-icon {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 1rem;
+            flex-shrink: 0;
+            font-size: 1rem;
+            color: white;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-icon.completed {
+            background: var(--success-color);
+        }
+
+        .step-icon.pending {
+            background: var(--secondary-color);
+        }
+
+        .step-icon.current {
+            background: var(--primary-color);
+            animation: pulse 2s infinite;
+        }
+
+        .step-icon.error {
+            background: var(--error-color);
+        }
+
+        .step-content {
+            flex: 1;
+        }
+
+        .step-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+
+        .step-description {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .step-details {
+            background: var(--bg-light);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-left: 3px solid var(--primary-color);
+            transition: all 0.3s ease;
+        }
+
+        /* Upload Area */
+        .upload-area {
+            background: var(--bg-white);
+            border: 2px dashed var(--border-color);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary-color);
+            background: rgb(99 102 241 / 0.02);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--primary-color);
+            background: rgb(99 102 241 / 0.05);
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* Loading States */
+        .chat-loading {
+            display: none;
+            margin: 1rem 0;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .conversation-pane,
+            .data-pane {
+                width: 100%;
+                height: 50vh;
+            }
+            
+            .conversation-pane {
+                order: 2;
+            }
+            
+            .data-pane {
+                order: 1;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: scale(0.8);
+                opacity: 0.5;
+            }
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Welcome Message */
+        .welcome-message {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .welcome-icon {
+            font-size: 3rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+        }
+
+        .welcome-message h4 {
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+        }
+
+        .welcome-message p {
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .upload-prompt {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-light);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary-color);
+        }
+
+        /* Theme transition overlay */
+        .theme-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-light);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .theme-transition.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Left Pane - Conversational Agent -->
+        <div class="conversation-pane">
+            <div class="conversation-header">
+                <h1>🤖 AI Forecasting Assistant</h1>
+                <p>Your conversational copilot for time series forecasting</p>
+                <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
+            </div>
+            
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <!-- Welcome Message -->
+                    <div class="welcome-message">
+                        <div class="welcome-icon">🚀</div>
+                        <h4>Welcome to AI Time Series Forecasting!</h4>
+                        <p>I'm your AI assistant that will guide you through preparing datasets for forecasting models. I'll analyze your data, ask smart questions, and help you configure everything step by step.</p>
+                        <div class="upload-prompt">
+                            <i class="bi bi-upload"></i>
+                            <span>Upload your dataset above to get started!</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chat Loading Indicator -->
+                <div class="chat-loading" id="chatLoading">
+                    <div class="message ai-message">
+                        <div class="message-content">
+                            <div class="typing-indicator">
+                                <i class="bi bi-robot"></i>
+                                AI is thinking
+                                <div class="typing-dots">
+                                    <div class="typing-dot"></div>
+                                    <div class="typing-dot"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chat-input-container">
+                    <div class="chat-input-wrapper">
+                        <textarea 
+                            class="chat-input" 
+                            id="chatInput" 
+                            placeholder="Ask me about your dataset, preprocessing, or forecasting setup..."
+                            rows="1"
+                        ></textarea>
+                        <button class="send-button" id="sendButton" onclick="sendMessage()">
+                            <i class="bi bi-send"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Pane - Live Dataset & Pipeline -->
+        <div class="data-pane">
+            <div class="data-header">
+                <h2>📊 Dataset & Pipeline</h2>
+                <p>Real-time preview and preprocessing progress</p>
+            </div>
+            
+            <div class="data-content" id="dataContent">
+                <!-- Upload Area -->
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">
+                        <i class="bi bi-cloud-upload"></i>
+                    </div>
+                    <div class="upload-text">Click to upload or drag & drop</div>
+                    <div class="upload-hint">Supports CSV, XLSX files</div>
+                </div>
+                
+                <input type="file" id="fileInput" accept=".csv,.xlsx" style="display: none;" onchange="handleFileUpload(event)">
+                
+                <!-- Dataset Preview Card -->
+                <div class="dataset-card" id="datasetCard" style="display: none;">
+                    <h3>
+                        <i class="bi bi-table"></i>
+                        Dataset Preview
+                    </h3>
+                    <div class="dataset-stats" id="datasetStats">
+                        <!-- Stats will be populated here -->
+                    </div>
+                    <div class="dataset-table" id="datasetTable">
+                        <!-- Table will be populated here -->
+                    </div>
+                </div>
+                
+                <!-- Pipeline Timeline Card -->
+                <div class="pipeline-card" id="pipelineCard" style="display: none;">
+                    <h3>
+                        <i class="bi bi-diagram-3"></i>
+                        Preprocessing Pipeline
+                    </h3>
+                    <div class="pipeline-timeline" id="pipelineTimeline">
+                        <!-- Pipeline steps will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Theme Transition Overlay -->
+    <div class="theme-transition" id="themeTransition"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentDataset = null;
+        let pipelineLog = [];
+        let conversationHistory = [];
+        let sessionId = Date.now().toString();
+
+        // Auto-resize textarea
+        const chatInput = document.getElementById('chatInput');
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 8 * 16) + 'px';
+        });
+
+        // Enter to send, Shift+Enter for new line
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            this.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            this.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload({ target: { files: files } });
+            }
+        });
+
+        // File upload handling
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Show upload message
+            addMessage('ai', '📤 Uploading and analyzing your dataset... Please wait while I process the file and perform automatic analysis.');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    // Update dataset info
+                    currentDataset = result.dataset_info;
+                    
+                    // Show dataset loaded message
+                    addMessage('ai', `📊 Dataset Loaded Successfully!<br>• Shape: ${result.dataset_info.shape[0]} rows × ${result.dataset_info.shape[1]} columns<br>• Columns: ${result.dataset_info.columns.join(', ')}<br>I'm ready to help you prepare this dataset for time series forecasting! 🚀`);
+                    
+                    // Show automatic analysis
+                    addMessage('ai', result.automatic_analysis);
+                    
+                    // Update UI
+                    updateDatasetPreview();
+                    updatePipelineTimeline();
+                    
+                } else {
+                    addMessage('ai', '❌ Error uploading file. Please try again.');
+                }
+            } catch (error) {
+                console.error('Upload error:', error);
+                addMessage('ai', '❌ Error uploading file. Please try again.');
+            }
+        }
+
+        // Send message function
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+
+            // Add user message
+            addMessage('user', message);
+            input.value = '';
+            input.style.height = 'auto';
+
+            // Show loading
+            showChatLoading();
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        user_message: message,
+                        conversation_history: conversationHistory
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    
+                    // Hide loading
+                    hideChatLoading();
+                    
+                    // Add AI response
+                    addMessage('ai', result.response);
+                    
+                    // Update dataset preview if available
+                    if (result.dataset_preview) {
+                        updateDatasetPreview(result.dataset_preview);
+                    }
+                    
+                    // Update pipeline timeline
+                    if (result.pipeline_log) {
+                        pipelineLog = result.pipeline_log;
+                        updatePipelineTimeline();
+                    }
+                    
+                    // Add suggestions if available
+                    if (result.suggestions && result.suggestions.length > 0) {
+                        addSuggestions(result.suggestions);
+                    }
+                    
+                } else {
+                    hideChatLoading();
+                    addMessage('ai', '❌ Error processing message. Please try again.');
+                }
+            } catch (error) {
+                console.error('Chat error:', error);
+                hideChatLoading();
+                addMessage('ai', '❌ Error processing message. Please try again.');
+            }
+        }
+
+        // Add message to chat
+        function addMessage(sender, content) {
+            const chatMessages = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}-message`;
+            
+            const timestamp = new Date().toLocaleTimeString();
+            
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-header">
+                        <span class="sender-name">
+                            <i class="bi ${sender === 'user' ? 'bi-person-fill' : 'bi-robot'}"></i>
+                            ${sender === 'user' ? 'You' : 'AI Assistant'}
+                        </span>
+                        <span class="message-time">${timestamp}</span>
+                    </div>
+                    <div class="message-text">${content}</div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            
+            // Add to conversation history
+            conversationHistory.push({
+                sender: sender,
+                content: content,
+                timestamp: timestamp
+            });
+        }
+
+        // Add suggestions
+        function addSuggestions(suggestions) {
+            const chatMessages = document.getElementById('chatMessages');
+            const suggestionsDiv = document.createElement('div');
+            suggestionsDiv.className = 'message ai-message';
+            
+            let suggestionsHTML = '<div class="ai-suggestions">';
+            suggestions.forEach(suggestion => {
+                suggestionsHTML += `<div class="suggestion-chip" onclick="handleSuggestion('${suggestion}')">${suggestion}</div>`;
+            });
+            suggestionsHTML += '</div>';
+            
+            suggestionsDiv.innerHTML = `
+                <div class="message-content">
+                    <div class="message-text">
+                        💡 Here are some helpful next steps:
+                        ${suggestionsHTML}
+                        <div style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-secondary);">
+                            Click any suggestion to continue, or ask me something specific!
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            chatMessages.appendChild(suggestionsDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // Handle suggestion clicks
+        function handleSuggestion(suggestion) {
+            document.getElementById('chatInput').value = suggestion;
+            sendMessage();
+        }
+
+        // Show/hide chat loading
+        function showChatLoading() {
+            const loading = document.getElementById('chatLoading');
+            if (loading) {
+                loading.style.display = 'block';
+                document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+            }
+        }
+
+        function hideChatLoading() {
+            const loading = document.getElementById('chatLoading');
+            if (loading) {
+                loading.style.display = 'none';
+            }
+        }
+
+        // Update dataset preview
+        function updateDatasetPreview(data = null) {
+            const datasetCard = document.getElementById('datasetCard');
+            const datasetStats = document.getElementById('datasetStats');
+            const datasetTable = document.getElementById('datasetTable');
+            
+            if (!data && currentDataset) {
+                data = currentDataset;
+            }
+            
+            if (data) {
+                // Show card
+                datasetCard.style.display = 'block';
+                
+                // Update stats
+                datasetStats.innerHTML = `
+                    <div class="stat-item">
+                        <div class="stat-value">${data.shape[0]}</div>
+                        <div class="stat-label">Rows</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${data.shape[1]}</div>
+                        <div class="stat-label">Columns</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${data.missing_values ? Object.values(data.missing_values).reduce((a, b) => a + b, 0) : 0}</div>
+                        <div class="stat-label">Missing</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${data.dtypes ? Object.keys(data.dtypes).length : 0}</div>
+                        <div class="stat-label">Types</div>
+                    </div>
+                `;
+                
+                // Update table
+                if (data.preview && data.preview.length > 0) {
+                    let tableHTML = '<table>';
+                    
+                    // Headers
+                    tableHTML += '<thead><tr>';
+                    Object.keys(data.preview[0]).forEach(col => {
+                        tableHTML += `<th>${col}</th>`;
+                    });
+                    tableHTML += '</tr></thead>';
+                    
+                    // Rows
+                    tableHTML += '<tbody>';
+                    data.preview.forEach(row => {
+                        tableHTML += '<tr>';
+                        Object.values(row).forEach(value => {
+                            tableHTML += `<td>${value !== null ? value : '<span style="color: var(--error-color);">null</span>'}</td>`;
+                        });
+                        tableHTML += '</tr>';
+                    });
+                    tableHTML += '</tbody></table>';
+                    
+                    datasetTable.innerHTML = tableHTML;
+                }
+            }
+        }
+
+        // Update pipeline timeline
+        function updatePipelineTimeline() {
+            const pipelineCard = document.getElementById('pipelineCard');
+            const pipelineTimeline = document.getElementById('pipelineTimeline');
+            
+            if (pipelineLog && pipelineLog.length > 0) {
+                pipelineCard.style.display = 'block';
+                
+                let timelineHTML = '';
+                pipelineLog.forEach((log, index) => {
+                    const isLast = index === pipelineLog.length - 1;
+                    const status = isLast ? 'current' : 'completed';
+                    const icon = isLast ? 'bi-arrow-clockwise' : 'bi-check-circle';
+                    
+                    timelineHTML += `
+                        <div class="pipeline-step">
+                            <div class="step-icon ${status}">
+                                <i class="bi ${icon}"></i>
+                            </div>
+                            <div class="step-content">
+                                <div class="step-title">${log.action}</div>
+                                <div class="step-description">${log.timestamp}</div>
+                                ${log.details ? `<div class="step-details">${log.details}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                pipelineTimeline.innerHTML = timelineHTML;
+            }
+        }
+
+        // Clear conversation memory
+        function clearConversationMemory() {
+            conversationHistory = [];
+            const chatMessages = document.getElementById('chatMessages');
+            
+            // Keep only welcome message
+            chatMessages.innerHTML = `
+                <div class="welcome-message">
+                    <div class="welcome-icon">🚀</div>
+                    <h4>Welcome to AI Time Series Forecasting!</h4>
+                    <p>I'm your AI assistant that will guide you through preparing datasets for forecasting models. I'll analyze your data, ask smart questions, and help you configure everything step by step.</p>
+                    <div class="upload-prompt">
+                        <i class="bi bi-upload"></i>
+                        <span>Upload your dataset above to get started!</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('AI Time Series Forecasting Platform initialized');
+            
+            // Theme toggle functionality
+            const themeToggle = document.getElementById('themeToggle');
+            const body = document.body;
+            const themeTransition = document.getElementById('themeTransition');
+            
+            // Function to set theme with smooth transition
+            function setTheme(theme) {
+                // Add transition overlay
+                themeTransition.classList.add('active');
+                
+                // Set theme attribute
+                body.setAttribute('data-theme', theme);
+                
+                // Update toggle button icon
+                themeToggle.innerHTML = `<i class="bi bi-${theme === 'dark' ? 'sun' : 'moon-stars'}"></i>`;
+                
+                // Update toggle button title
+                themeToggle.title = `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`;
+                
+                // Save to localStorage
+                localStorage.setItem('theme', theme);
+                
+                // Remove transition overlay after animation
+                setTimeout(() => {
+                    themeTransition.classList.remove('active');
+                }, 300);
+            }
+            
+            // Theme toggle click handler
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = body.getAttribute('data-theme') || 'light';
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                setTheme(newTheme);
+            });
+            
+            // Check for saved theme preference or system preference
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                setTheme(savedTheme);
+            } else {
+                // Check system preference
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                setTheme(prefersDark ? 'dark' : 'light');
+            }
+            
+            // Listen for system theme changes
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+                if (!localStorage.getItem('theme')) {
+                    setTheme(e.matches ? 'dark' : 'light');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
